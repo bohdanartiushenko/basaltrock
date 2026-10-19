@@ -6,6 +6,7 @@ import logging
 import os
 import struct
 import threading
+import time
 import uuid
 import zlib
 from datetime import datetime, timezone
@@ -109,9 +110,11 @@ def _build_converse_oai_messages(body: dict) -> tuple[list[dict], int, float]:
 async def converse(model_id: str, request: Request):
     body = await request.json()
     oai_messages, max_tokens, temperature = _build_converse_oai_messages(body)
+    start = time.monotonic()
     response = client.chat.completions.create(
         model=CHAT_MODEL, messages=oai_messages, temperature=temperature, max_tokens=max_tokens,
     )
+    latency_ms = int((time.monotonic() - start) * 1000)
     text = response.choices[0].message.content or "" if response.choices else ""
     input_tokens = getattr(response.usage, "prompt_tokens", 0) or 0
     output_tokens = getattr(response.usage, "completion_tokens", 0) or 0
@@ -119,7 +122,7 @@ async def converse(model_id: str, request: Request):
         "output": {"message": {"role": "assistant", "content": [{"text": text}]}},
         "stopReason": "end_turn",
         "usage": {"inputTokens": input_tokens, "outputTokens": output_tokens, "totalTokens": input_tokens + output_tokens},
-        "metrics": {"latencyMs": 0},
+        "metrics": {"latencyMs": latency_ms},
     }
 
 
