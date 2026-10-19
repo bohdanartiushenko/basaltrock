@@ -179,6 +179,22 @@ async def apply_guardrail(guardrail_id: str, guardrail_version: str, request: Re
     }
 
 
+_TEMPLATE_OVERHEAD: dict = {}
+
+def _prompt_tokens(text: str) -> int:
+    response = client.chat.completions.create(
+        model=CHAT_MODEL, max_tokens=1, temperature=0,
+        messages=[{"role": "user", "content": text}],
+    )
+    return response.usage.prompt_tokens
+
+
+def _count_tokens(text: str) -> int:
+    if CHAT_MODEL not in _TEMPLATE_OVERHEAD:
+        _TEMPLATE_OVERHEAD[CHAT_MODEL] = _prompt_tokens("")
+    return max(0, _prompt_tokens(text) - _TEMPLATE_OVERHEAD[CHAT_MODEL])
+
+
 @router.post("/model/{model_id:path}/count-tokens")
 async def count_tokens(model_id: str, request: Request):
     body = await request.json()
@@ -193,8 +209,7 @@ async def count_tokens(model_id: str, request: Request):
                 text += c.get("text", "") + " "
     elif "invokeModel" in inp:
         text = inp["invokeModel"].get("body", "")
-    token_count = max(1, len(text) // 4)
-    return {"inputTokens": token_count}
+    return {"inputTokens": max(1, _count_tokens(text))}
 
 
 @router.post("/model/{model_id:path}/invoke")
