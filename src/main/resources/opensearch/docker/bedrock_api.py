@@ -595,6 +595,22 @@ async def delete_session(session_id: str):
     return {"sessionId": session_id}
 
 
+# https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent-runtime_ListSessions.html
+@router.post("/sessions")
+async def list_sessions(maxResults: int = 100, nextToken: str = None):
+    with _sessions_lock:
+        all_sessions = list(_sessions.values())
+    if nextToken:
+        ids = [s["sessionId"] for s in all_sessions]
+        start = ids.index(nextToken) if nextToken in ids else 0
+        all_sessions = all_sessions[start:]
+    page = all_sessions[:maxResults]
+    result = {"sessionSummaries": [{"sessionId": s["sessionId"], "sessionArn": s["sessionArn"], "sessionStatus": s["sessionStatus"], "createdAt": s["createdAt"], "lastUpdatedAt": s["lastUpdatedAt"]} for s in page]}
+    if len(all_sessions) > maxResults:
+        result["nextToken"] = all_sessions[maxResults]["sessionId"]
+    return result
+
+
 @router.post("/generateQuery")
 async def generate_query(request: Request):
     body = await request.json()
