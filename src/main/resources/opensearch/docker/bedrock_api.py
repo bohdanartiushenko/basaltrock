@@ -25,6 +25,29 @@ def _encode_header(name: str, value: str) -> bytes:
     nb, vb = name.encode(), value.encode()
     return struct.pack("B", len(nb)) + nb + struct.pack("B", 7) + struct.pack(">H", len(vb)) + vb
 
+# https://docs.aws.amazon.com/bedrock/latest/APIReference/API_ListInferenceProfiles.html
+@router.get("/inference-profiles")
+async def list_inference_profiles(maxResults: int = 1000, nextToken: str = None, typeEquals: str = None):
+    now = datetime.now(timezone.utc).isoformat()
+    profile_id = f"us.{CHAT_MODEL}"
+    profiles = [
+        {
+            "inferenceProfileId": profile_id,
+            "inferenceProfileArn": f"arn:aws:bedrock:us-east-1::foundation-model/{profile_id}",
+            "inferenceProfileName": CHAT_MODEL,
+            "description": "Basaltrock mock inference profile",
+            "models": [{"modelArn": f"arn:aws:bedrock:us-east-1::foundation-model/{CHAT_MODEL}"}],
+            "status": "ACTIVE",
+            "type": "SYSTEM_DEFINED",
+            "createdAt": now,
+            "updatedAt": now,
+        }
+    ]
+    if typeEquals and typeEquals != "SYSTEM_DEFINED":
+        profiles = []
+    return {"inferenceProfileSummaries": profiles}
+
+
 @router.post("/optimize-prompt")
 async def optimize_prompt(request: Request):
     body = await request.json()
