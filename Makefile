@@ -36,7 +36,7 @@ docker-build: check-docker
 build: test docker-build
 
 docker-test: down test
-	RUN_DOCKER_LLM_MODEL_TEST=true ./gradlew test --tests "com.basaltrock.testcontainers.*"
+	RUN_DOCKER_LLM_MODEL_TEST=true ./gradlew test --tests "io.github.bohdanartiushenko.testcontainers.*"
 
 clean: down
 	./gradlew clean
